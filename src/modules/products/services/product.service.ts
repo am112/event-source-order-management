@@ -3,12 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Product } from '../entities/product.entity';
 import { Repository } from 'typeorm';
 import { CreateProductDto } from '../dto/create-product.dto';
+import { ProductCreatedQueueService } from '../queues/product-created-queue.service';
 
 @Injectable()
 export class ProductService {
   constructor(
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
+    private readonly queueService: ProductCreatedQueueService,
   ) {}
 
   findAll(): Promise<Product[]> {
@@ -19,14 +21,25 @@ export class ProductService {
     return this.productRepository.findOneBy({ id });
   }
 
-  create({ name, price, description }: CreateProductDto): Promise<Product> {
+  async create({
+    name,
+    price,
+    description,
+  }: CreateProductDto): Promise<Product> {
     const product = new Product();
     product.name = name;
     product.priceDecimal = price;
     if (description) {
       product.description = description;
     }
-    return this.productRepository.save(product);
+
+    const savedProduct = await this.productRepository.save(product);
+
+    this.queueService.enqueue(savedProduct).catch((err) => {
+      console.error('Failed to enqueue product notification', err);
+    });
+
+    return savedProduct;
   }
 
   async update(id: number, product: CreateProductDto): Promise<Product | null> {
