@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -15,8 +16,12 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return app version and name', () => {
+      expect(appController.index()).toBe({
+        version: process.env.APP_VERSION,
+        name: process.env.APP_NAME,
+        description: process.env.APP_DESCRIPTION,
+      });
     });
   });
 });
