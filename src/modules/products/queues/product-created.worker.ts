@@ -1,10 +1,11 @@
 import { Worker, Job } from 'bullmq';
 import { redisConnection } from 'src/config/redis.config';
 import type { Product } from '../entities/product.entity';
+import { QUEUES } from 'src/queues/queue.constants';
 
 export function startProductCreatedWorker() {
   const worker = new Worker(
-    'productCreatedNotification',
+    QUEUES.PRODUCT_CREATED,
     async (job: Job<Product>) => {
       await job.log('Processing product...');
       console.log(

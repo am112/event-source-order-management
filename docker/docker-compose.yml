@@ -1,0 +1,70 @@
+version: '3.9'
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: always
+
+  mysql:
+    image: mysql:8
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: event_sourcing_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: always
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/development/Dockerfile.api
+    container_name: api
+    env_file: ../.env
+    depends_on:
+      - redis
+      - mysql
+    ports:
+      - "3000:3000"
+    command: npm run start:dev
+    volumes:
+      - ../src:/app/src
+      - ../.env:/app/.env
+      - ../package*.json:/app/package*.json
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/development/Dockerfile.worker
+    container_name: worker
+    env_file: ../.env
+    depends_on:
+      - redis
+      - mysql
+    command: npm run start:worker
+    volumes:
+      - ../src:/app/src
+      - ../.env:/app/.env
+      - ../package*.json:/app/package*.json
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: docker/development/Dockerfile.api
+    container_name: migrate
+    env_file: ../.env
+    depends_on:
+      - mysql
+    command: >
+      sh -c "npm run build && npm run migration:run"
+
+volumes:
+  redis-data:
+  mysql-data:

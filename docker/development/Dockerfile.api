@@ -1,0 +1,20 @@
+# Use Node 20 slim for faster builds
+FROM node:20-slim
+
+# Set working directory
+WORKDIR /app
+
+# Copy package.json + package-lock.json first (for caching)
+COPY package*.json ./
+
+# Install all dependencies including devDependencies
+RUN npm install
+
+# Copy source code
+COPY . .
+
+# Expose port for NestJS
+EXPOSE 3000
+
+# Default command for dev: API with hot reload
+CMD ["npm", "run", "start:dev"]
